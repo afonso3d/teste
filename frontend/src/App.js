@@ -1,53 +1,98 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import axios from 'axios';
+import { Toaster } from './components/ui/sonner';
+import { toast } from 'sonner';
+import './App.css';
+
+// Components
+import Login from './components/Login';
+import Dashboard from './components/Dashboard';
+import CharacterSheet from './components/CharacterSheet';
+import PublicCharacterSheet from './components/PublicCharacterSheet';
+import Profile from './components/Profile';
+import { ThemeProvider } from './components/ThemeProvider';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Axios configuration
+axios.defaults.withCredentials = true;
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/auth/me`);
+      setUser(response.data);
+    } catch (error) {
+      console.log('Not authenticated');
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const logout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`);
+      setUser(null);
+      toast.success('Logged out successfully');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600 mx-auto mb-4"></div>
+          <p className="text-slate-600 dark:text-slate-400">Loading your adventure...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <ThemeProvider defaultTheme="light" storageKey="dnd-theme">
+      <div className="App min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
+        <BrowserRouter>
+          <Routes>
+            <Route 
+              path="/login" 
+              element={!user ? <Login setUser={setUser} /> : <Navigate to="/dashboard" />} 
+            />
+            <Route 
+              path="/profile" 
+              element={<Profile setUser={setUser} />} 
+            />
+            <Route 
+              path="/dashboard" 
+              element={user ? <Dashboard user={user} logout={logout} /> : <Navigate to="/login" />} 
+            />
+            <Route 
+              path="/character/:id" 
+              element={user ? <CharacterSheet user={user} logout={logout} /> : <Navigate to="/login" />} 
+            />
+            <Route 
+              path="/character/:id/public" 
+              element={<PublicCharacterSheet />} 
+            />
+            <Route 
+              path="/" 
+              element={user ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} 
+            />
+          </Routes>
+        </BrowserRouter>
+        <Toaster />
+      </div>
+    </ThemeProvider>
   );
 }
 
