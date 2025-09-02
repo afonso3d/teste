@@ -142,6 +142,83 @@ class DNDCharacterSheetAPITester:
         fake_id = "non-existent-character-id"
         return self.run_test("Public Character (Non-existent)", "GET", f"characters/{fake_id}/public", 404)
 
+    def test_create_test_character_direct(self):
+        """Create a test character directly in database for testing"""
+        import uuid
+        from datetime import datetime, timezone
+        
+        # Create a test character data
+        test_character = {
+            "id": str(uuid.uuid4()),
+            "owner_id": "test-user-id",
+            "name": "Test Wizard",
+            "race": "Human",
+            "character_class": "Wizard",
+            "level": 5,
+            "ability_scores": {
+                "STR": 10,
+                "DEX": 14,
+                "CON": 13,
+                "INT": 16,
+                "WIS": 12,
+                "CHA": 8
+            },
+            "hp": 32,
+            "ac": 12,
+            "speed": 30,
+            "proficient_skills": ["Arcana", "Investigation", "History"],
+            "equipment": ["Quarterstaff", "Spellbook", "Component Pouch"],
+            "spells": ["Mage Hand", "Fire Bolt", "Magic Missile", "Shield"],
+            "notes": "A test wizard character for public sheet testing.",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        # Try to insert directly via MongoDB (this might not work in testing environment)
+        try:
+            import pymongo
+            from pymongo import MongoClient
+            
+            mongo_client = MongoClient("mongodb://localhost:27017")
+            db = mongo_client["test_database"]
+            
+            result = db.character_sheets.insert_one(test_character)
+            if result.inserted_id:
+                print(f"✅ Test character created with ID: {test_character['id']}")
+                return True, test_character['id']
+            else:
+                print("❌ Failed to create test character")
+                return False, None
+                
+        except Exception as e:
+            print(f"❌ Error creating test character: {str(e)}")
+            return False, None
+
+    def test_public_character_with_data(self, character_id):
+        """Test public character endpoint with real character data"""
+        success, data = self.run_test("Public Character (With Data)", "GET", f"characters/{character_id}/public", 200)
+        
+        if success and data:
+            # Verify character data structure
+            required_fields = ['id', 'name', 'race', 'character_class', 'level', 'ability_scores', 'hp', 'ac', 'speed']
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if not missing_fields:
+                print(f"   ✓ Character data complete: {data['name']} (Level {data['level']} {data['character_class']})")
+                
+                # Test ability score calculations
+                if 'ability_scores' in data:
+                    str_score = data['ability_scores'].get('STR', 10)
+                    str_modifier = (str_score - 10) // 2
+                    print(f"   ✓ STR: {str_score} (modifier: {str_modifier:+d})")
+                
+                return True
+            else:
+                print(f"   ❌ Missing fields: {missing_fields}")
+                return False
+        
+        return success
+
     def run_all_tests(self):
         """Run all backend API tests"""
         print("=" * 60)
