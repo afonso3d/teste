@@ -244,6 +244,13 @@ class DNDCharacterSheetAPITester:
         print("-" * 50)
         self.test_public_character_nonexistent()
         
+        # Try to create and test with real character data
+        print("\n🧪 Testing with Real Character Data")
+        print("-" * 40)
+        success, character_id = self.test_create_test_character_direct()
+        if success and character_id:
+            self.test_public_character_with_data(character_id)
+        
         # Print final results
         print("\n" + "=" * 60)
         print("📊 TEST RESULTS SUMMARY")
