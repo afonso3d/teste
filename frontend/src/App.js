@@ -64,6 +64,11 @@ function App() {
       <div className="App min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
         <BrowserRouter>
           <Routes>
+            {/* Public routes - no authentication required */}
+            <Route 
+              path="/character/:id/public" 
+              element={<PublicCharacterSheet />} 
+            />
             <Route 
               path="/login" 
               element={!user ? <Login setUser={setUser} /> : <Navigate to="/dashboard" />} 
@@ -72,6 +77,8 @@ function App() {
               path="/profile" 
               element={<Profile setUser={setUser} />} 
             />
+            
+            {/* Protected routes - authentication required */}
             <Route 
               path="/dashboard" 
               element={user ? <Dashboard user={user} logout={logout} /> : <Navigate to="/login" />} 
@@ -80,10 +87,8 @@ function App() {
               path="/character/:id" 
               element={user ? <CharacterSheet user={user} logout={logout} /> : <Navigate to="/login" />} 
             />
-            <Route 
-              path="/character/:id/public" 
-              element={<PublicCharacterSheet />} 
-            />
+            
+            {/* Default route */}
             <Route 
               path="/" 
               element={user ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} 
